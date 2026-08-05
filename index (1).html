@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaApp - Gestão de Produção & OEE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen flex flex-col md:flex-row overflow-hidden">
+
+    <aside class="w-full md:w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col justify-between p-4">
+        <div>
+            <div class="flex items-center gap-3 mb-6 px-2">
+                <i class="fa-solid fa-pills text-blue-500 text-2xl"></i>
+                <span class="font-bold text-xl tracking-wider">PharmaCore</span>
+            </div>
+
+            <div class="mb-6 p-3 bg-slate-800 rounded-lg text-xs space-y-1">
+                <p class="text-slate-400">Usuário Logado:</p>
+                <p class="font-bold text-white text-sm">Fabrício Martins (Matrícula: 40433)</p>
+                <div class="flex items-center gap-1 text-blue-400">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Perfil: Garantia da Qualidade</span>
+                </div>
+            </div>
+
+            <nav class="space-y-1">
+                <button onclick="nav('dashboard')" id="btn-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 transition bg-slate-800 text-blue-400">
+                    <i class="fa-solid fa-chart-line w-5"></i> Dashboard OEE
+                </button>
+                <button onclick="nav('liberacao')" id="btn-liberacao" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 transition text-slate-300">
+                    <i class="fa-solid fa-clipboard-check w-5"></i> Liberação de Linha
+                </button>
+                <button onclick="nav('oee')" id="btn-oee" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 transition text-slate-300">
+                    <i class="fa-solid fa-industry w-5"></i> Registro de OEE
+                </button>
+                <button onclick="nav('turno')" id="btn-turno" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 transition text-slate-300">
+                    <i class="fa-solid fa-people-arrows w-5"></i> Troca de Turno
+                </button>
+            </nav>
+        </div>
+
+        <div class="text-xs text-slate-500 text-center pt-4 border-t border-slate-800">
+            Validação GMP / ANVISA • v1.0
+        </div>
+    </aside>
+
+    <main class="flex-1 overflow-y-auto p-4 md:p-8">
+
+        <section id="sec-dashboard" class="space-y-6">
+            <header class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-900">Dashboard de Performance</h1>
+                    <p class="text-sm text-slate-500">Indicadores industriais em tempo real</p>
+                </div>
+                <button onclick="gerarNotificacao('Atualizando dados do Power BI...')" class="text-xs bg-slate-200 hover:bg-slate-300 px-3 py-1.5 rounded-md font-medium text-slate-700">
+                    <i class="fa-solid fa-rotate"></i> Atualizar
+                </button>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">OEE Geral</span>
+                    <h2 class="text-3xl font-extrabold text-blue-600 mt-1">82.4%</h2>
+                    <span class="text-xs text-emerald-600 font-medium"><i class="fa-solid fa-arrow-up"></i> Meta: &gt;80%</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Disponibilidade</span>
+                    <h2 class="text-3xl font-extrabold text-slate-800 mt-1">88.5%</h2>
+                    <span class="text-xs text-slate-500">Tempo Parado: 1h 15m</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Performance</span>
+                    <h2 class="text-3xl font-extrabold text-slate-800 mt-1">94.1%</h2>
+                    <span class="text-xs text-slate-500">Velocidade nominal ok</span>
+                </div>
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <span class="text-xs font-semibold text-slate-400 uppercase">Qualidade</span>
+                    <h2 class="text-3xl font-extrabold text-emerald-600 mt-1">98.9%</h2>
+                    <span class="text-xs text-slate-500">Aprovados pela Garantia</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-bold text-slate-800 mb-4 text-sm">OEE por Máquina</h3>
+                    <div class="h-64">
+                        <canvas id="chartOee"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-800 mb-4 text-sm">Ações Automáticas (Power Automate)</h3>
+                        <div class="space-y-3 text-xs">
+                            <div class="p-3 bg-blue-50 border-l-4 border-blue-500 text-blue-800 rounded">
+                                <i class="fa-solid fa-envelope mr-1"></i> E-mail enviado ao supervisor após liberação.
+                            </div>
+                            <div class="p-3 bg-purple-50 border-l-4 border-purple-500 text-purple-800 rounded">
+                                <i class="fa-brands fa-microsoft-teams mr-1"></i> Notificação enviada no canal da Qualidade.
+                            </div>
+                            <div class="p-3 bg-amber-50 border-l-4 border-amber-500 text-amber-800 rounded">
+                                <i class="fa-solid fa-wrench mr-1"></i> Chamado de Manutenção aberto automaticamente ao parar máquina.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-liberacao" class="hidden space-y-6">
+            <header>
+                <h1 class="text-2xl font-bold text-slate-900">Liberação de Linha (Line Clearance)</h1>
+                <p class="text-sm text-slate-500">Registro e checklist obrigatório para início de lote</p>
+            </header>
+
+            <form onsubmit="salvarLiberacao(event)" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-3xl space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Máquina / Equipamento</label>
+                        <select id="lib-maquina" required class="w-full border rounded-lg p-2 text-sm bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="">Selecione o equipamento...</option>
+                            <option>Compressora Legacy</option>
+                            <option>Compressora Fette 3030</option>
+                            <option>Compressora Kiliam</option>
+                            <option>Compressora Pam</option>
+                            <option>Encapsuladeiras</option>
+                            <option>Revestimento</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Número do Lote</label>
+                        <input type="text" id="lib-lote" required placeholder="Ex: LT-2026-99" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Produto</label>
+                        <input type="text" id="lib-produto" required placeholder="Ex: Paracetamol 500mg" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Operador / Responsável</label>
+                        <input type="text" id="lib-operador" required value="Fabrício Martins (Matrícula: 40433)" class="w-full border rounded-lg p-2 text-sm bg-slate-100 outline-none" readonly>
+                    </div>
+                </div>
+
+                <div class="border-t pt-4 space-y-3">
+                    <h4 class="text-xs font-bold text-slate-700 uppercase">Checklist de Conformidade</h4>
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" required class="rounded text-blue-600 focus:ring-blue-500">
+                        Ausência de materiais e documentos do lote anterior.
+                    </label>
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" required class="rounded text-blue-600 focus:ring-blue-500">
+                        Limpeza da sala e do equipamento aprovadas.
+                    </label>
+                    <label class="flex items-center gap-2 text-sm text-slate-700">
+                        <input type="checkbox" required class="rounded text-blue-600 focus:ring-blue-500">
+                        Identificação da sala atualizada corretamente.
+                    </label>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Observações</label>
+                    <textarea id="lib-obs" rows="2" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none" placeholder="Ocorrências ou notas da liberação..."></textarea>
+                </div>
+
+                <div class="border-t pt-4">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Assinatura Eletrônica (Sua Senha/PIN)</label>
+                    <input type="password" required placeholder="Digite sua senha de liberação" class="w-full md:w-1/2 border rounded-lg p-2 text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-blue-500">
+                    <p class="text-[10px] text-slate-400 mt-1">Ao confirmar, o registro será criptografado conforme requisitos de auditoria GMP.</p>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-md transition">
+                        <i class="fa-solid fa-check mr-1"></i> Confirmar Liberação
+                    </button>
+                    <button type="button" onclick="simularScanner()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-sm px-4 py-2.5 rounded-lg transition">
+                        <i class="fa-solid fa-qrcode mr-1"></i> Ler QR Code
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section id="sec-oee" class="hidden space-y-6">
+            <header>
+                <h1 class="text-2xl font-bold text-slate-900">Registro de Apontamento & OEE</h1>
+                <p class="text-sm text-slate-500">Apontamento de produção e paradas de máquina</p>
+            </header>
+
+            <form onsubmit="salvarOee(event)" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm max-w-3xl space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Máquina</label>
+                        <select id="oee-maquina" required class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                            <option>Compressora Legacy</option>
+                            <option>Compressora Fette 3030</option>
+                            <option>Compressora Kiliam</option>
+                            <option>Compressora Pam</option>
+                            <option>Encapsuladeiras</option>
+                            <option>Revestimento</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Produto em Produção</label>
+                        <input type="text" id="oee-produto" required placeholder="Ex: Dipirona 500mg" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tempo Produzido (Minutos)</label>
+                        <input type="number" id="oee-tempo-prod" required placeholder="Ex: 420" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tempo Parado (Minutos)</label>
+                        <input type="number" id="oee-tempo-parado" required placeholder="Ex: 30" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 border-t pt-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Disponibilidade (%)</label>
+                        <input type="number" step="0.1" required placeholder="Ex: 93.3" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Performance (%)</label>
+                        <input type="number" step="0.1" required placeholder="Ex: 95.0" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Qualidade (%)</label>
+                        <input type="number" step="0.1" required placeholder="Ex: 99.1" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-6 py-2.5 rounded-lg shadow-md transition">
+                        <i class="fa-solid fa-floppy-disk mr-1"></i> Registrar OEE
+                    </button>
+                    <button type="button" onclick="solicitarManutencao()" class="bg-red-600 hover:bg-red-700 text-white font-semibold text-sm px-4 py-2.5 rounded-lg shadow-md transition">
+                        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Solicitar Manutenção
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section id="sec-turno" class="hidden space-y-6">
+            <header>
+                <h1 class="text-2xl font-bold text-slate-900">Passagem de Turno</h1>
+                <p class="text-sm text-slate-500">Registro continuado de pendências e ocorrencias</p>
+            </header>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <form onsubmit="salvarTurno(event)" class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Turno</label>
+                        <select id="tur-turno" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                            <option>1º Turno (06:00 - 14:00)</option>
+                            <option>2º Turno (14:00 - 22:00)</option>
+                            <option>3º Turno (22:00 - 06:00)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Operador que Entrega</label>
+                            <input type="text" id="tur-entrega" required value="Fabrício Martins (Matrícula: 40433)" class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Operador que Recebe</label>
+                            <input type="text" id="tur-recebe" required placeholder="Nome do próximo op." class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Ocorrências / Equipamentos Parados</label>
+                        <textarea id="tur-ocorrencias" rows="2" placeholder="Descreva problemas enfrentados no turno..." class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pendências para o Próximo Turno</label>
+                        <textarea id="tur-pendencias" rows="2" placeholder="Ex: Lote pendente de amostra para laboratório..." class="w-full border rounded-lg p-2 text-sm bg-slate-50 outline-none"></textarea>
+                    </div>
+                    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm py-2.5 rounded-lg shadow-md transition">
+                        <i class="fa-solid fa-paper-plane mr-1"></i> Registrar Troca & Enviar Resumo
+                    </button>
+                </form>
+
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col">
+                    <h3 class="font-bold text-slate-800 text-sm mb-4">Passagens de Turno Recentes</h3>
+                    <div id="historico-turnos" class="space-y-3 flex-1 overflow-y-auto max-h-[380px]">
+                        </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-3 rounded-lg shadow-xl hidden flex items-center gap-3 border border-slate-700 text-sm z-50">
+        <i class="fa-solid fa-circle-check text-green-400"></i>
+        <span id="toast-msg">Mensagem da automação</span>
+    </div>
+
+    <script>
+        // Sistema de navegação de telas
+        function nav(pagina) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-slate-800', 'text-blue-400');
+                b.classList.add('text-slate-300');
+            });
+
+            document.getElementById(`sec-${pagina}`).classList.remove('hidden');
+            const btnAtivo = document.getElementById(`btn-${pagina}`);
+            btnAtivo.classList.add('bg-slate-800', 'text-blue-400');
+            btnAtivo.classList.remove('text-slate-300');
+        }
+
+        // Sistema de Notificações
+        function gerarNotificacao(texto) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = texto;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 4000);
+        }
+
+        // Salvar Liberação de Linha
+        function salvarLiberacao(e) {
+            e.preventDefault();
+            const lote = document.getElementById('lib-lote').value;
+            const maquina = document.getElementById('lib-maquina').value;
+            
+            gerarNotificacao(`Power Automate: E-mail e notificação no Teams enviada para aprovação do Lote ${lote}.`);
+            alert(`Liberação registrada com sucesso para o lote ${lote} na máquina ${maquina}!`);
+            e.target.reset();
+            nav('dashboard');
+        }
+
+        // Salvar Registro OEE
+        function salvarOee(e) {
+            e.preventDefault();
+            gerarNotificacao('Power BI: Indicadores de OEE atualizados.');
+            alert('Apontamento de OEE salvo com sucesso!');
+            e.target.reset();
+            nav('dashboard');
+        }
+
+        // Solicitar Manutenção Automática
+        function solicitarManutencao() {
+            const maquina = document.getElementById('oee-maquina').value;
+            gerarNotificacao(`Power Automate: Chamado de manutenção aberto automaticamente para a máquina ${maquina}.`);
+            alert(`Ordem de Manutenção de Emergência gerada para a máquina: ${maquina}`);
+        }
+
+        // Scanner QR Code Simulado
+        function simularScanner() {
+            document.getElementById('lib-lote').value = 'LT-2026-F3030';
+            document.getElementById('lib-produto').value = 'Aspirina 500mg';
+            document.getElementById('lib-maquina').value = 'Compressora Fette 3030';
+            gerarNotificacao('QR Code Lido: Dados do lote carregados.');
+        }
+
+        // Gestão de Passagem de Turno (LocalStorage)
+        const dbTurnos = JSON.parse(localStorage.getItem('pharma_turnos_app')) || [
+            {
+                turno: '1º Turno (06:00 - 14:00)',
+                entrega: 'João Souza',
+                recebe: 'Fabrício Martins (Matrícula: 40433)',
+                ocorrencias: 'Ajuste de peso na Fette 3030 às 10:30.',
+                pendencias: 'Verificar lote de embalagem com o QA.',
+                data: 'Hoje - 14:00'
+            }
+        ];
+
+        function salvarTurno(e) {
+            e.preventDefault();
+            const novoTurno = {
+                turno: document.getElementById('tur-turno').value,
+                entrega: document.getElementById('tur-entrega').value,
+                recebe: document.getElementById('tur-recebe').value,
+                ocorrencias: document.getElementById('tur-ocorrencias').value,
+                pendencias: document.getElementById('tur-pendencias').value,
+                data: new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})
+            };
+
+            dbTurnos.unshift(novoTurno);
+            localStorage.setItem('pharma_turnos_app', JSON.stringify(dbTurnos));
+            
+            gerarNotificacao('Power Automate: Resumo do turno enviado por e-mail ao próximo supervisor.');
+            renderTurnos();
+            e.target.reset();
+        }
+
+        function renderTurnos() {
+            const listContainer = document.getElementById('historico-turnos');
+            listContainer.innerHTML = dbTurnos.map(t => `
+                <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
+                    <div class="flex justify-between font-bold text-slate-700">
+                        <span>${t.turno}</span>
+                        <span class="text-slate-400 font-normal">${t.data}</span>
+                    </div>
+                    <p class="text-slate-600"><strong>Passagem:</strong> ${t.entrega} ➔ ${t.recebe}</p>
+                    <p class="text-slate-600"><strong>Ocorrências:</strong> ${t.ocorrencias || 'Nenhuma'}</p>
+                    <p class="text-amber-700 font-medium"><strong>Pendências:</strong> ${t.pendencias || 'Nenhuma'}</p>
+                </div>
+            `).join('');
+        }
+
+        // Gráfico OEE (Chart.js)
+        window.onload = () => {
+            renderTurnos();
+            
+            const ctx = document.getElementById('chartOee').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Legacy', 'Fette 3030', 'Kiliam', 'Pam', 'Encapsuladeiras', 'Revestimento'],
+                    datasets: [{
+                        label: 'OEE (%)',
+                        data: [78, 85, 82, 80, 89, 75],
+                        backgroundColor: '#2563eb',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
